@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>스도쿠 파이터 아레나 (2~4인 대결)</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Jua&display=swap');
+
+        :root {
+            --bg-dark: #1E272E;
+            --panel-bg: #FFFFFF;
+            --p1-color: #FF5252;
+            --p1-light: #FFEBEE;
+            --p2-color: #448AFF;
+            --p2-light: #E3F2FD;
+            --p3-color: #69F0AE;
+            --p3-dark: #00C853;
+            --p3-light: #E8F5E9;
+            --p4-color: #FFD740;
+            --p4-dark: #FFAB00;
+            --p4-light: #FFF8E1;
+            --box0: #E3F2FD;
+            --box1: #FCE4EC;
+            --box2: #E8F5E9;
+            --box3: #FFF3E0;
+            --box4: #F3E5F5;
+            --box5: #E0F7FA;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Jua', 'Malgun Gothic', sans-serif;
+            background: linear-gradient(135deg, #FFF9E6 0%, #FFE0B2 100%);
+            margin: 0;
+            padding: 10px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #263238;
+            overflow-x: hidden;
+        }
+
+        /* 상단 헤더 & 설정 컨트롤 바 */
+        .top-bar {
+            width: 100%;
+            max-width: 1400px;
+            background: #FFFFFF;
+            border-radius: 22px;
+            padding: 12px 20px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+            border: 4px solid #FFD54F;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .brand-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.65rem;
+            color: #FF6F00;
+            text-shadow: 1px 1px 0 #FFE082;
+        }
+
+        .settings-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .chip-group {
+            display: flex;
+            background: #ECEFF1;
+            padding: 4px;
+            border-radius: 14px;
+            gap: 4px;
+        }
+
+        .chip-btn {
+            font-family: inherit;
+            font-size: 0.95rem;
+            padding: 6px 12px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: #607D8B;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .chip-btn.active {
+            background: #FFFFFF;
+            color: #E65100;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        }
+
+        .ice-setting {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ice-setting-label {
+            font-size: 0.9rem;
+            color: #0277BD;
+            white-space: nowrap;
+        }
+
+        #ice-0.active {
+            color: #455A64;
+        }
+
+        .start-battle-btn {
+            font-family: inherit;
+            font-size: 1.15rem;
+            padding: 9px 22px;
+            border: none;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #FF7043 0%, #E64A19 100%);
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #BF360C;
+            transition: 0.15s;
+        }
+
+        .start-battle-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #BF360C;
+        }
+
+        /* 타이머 & 상태 전광판 */
+        .scoreboard-strip {
+            width: 100%;
+            max-width: 1400px;
+            background: #263238;
+            color: white;
+            border-radius: 16px;
+            padding: 8px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        .timer-box {
+            font-size: 1.35rem;
+            color: #FFD54F;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .match-notice {
+            font-size: 1.05rem;
+            color: #B0BEC5;
+        }
+
+        /* 아레나 그리드 (2인, 3인, 4인 자동 반응형) */
+        .arena-grid {
+            width: 100%;
+            max-width: 1400px;
+            display: grid;
+            gap: 14px;
+            flex: 1;
+            align-items: stretch;
+        }
+
+        .arena-grid.players-2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .arena-grid.players-3 {
+            grid-template-columns: repeat(3, 1fr);
+        }
+        .arena-grid.players-4 {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        @media (max-width: 1150px) {
+            .arena-grid.players-4 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 850px) {
+            .arena-grid.players-3 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        @media (max-width: 650px) {
+            .arena-grid.players-2,
+            .arena-grid.players-3,
+            .arena-grid.players-4 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* 개별 플레이어 카드 */
+        .player-card {
+            background: #FFFFFF;
+            border-radius: 24px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.07);
+            border: 4px solid #CFD8DC;
+            position: relative;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .player-card.p-0 { border-color: var(--p1-color); background: linear-gradient(180deg, var(--p1-light) 0%, #FFF 28%); }
+        .player-card.p-1 { border-color: var(--p2-color); background: linear-gradient(180deg, var(--p2-light) 0%, #FFF 28%); }
+        .player-card.p-2 { border-color: var(--p3-dark); background: linear-gradient(180deg, var(--p3-light) 0%, #FFF 28%); }
+        .player-card.p-3 { border-color: var(--p4-dark); background: linear-gradient(180deg, var(--p4-light) 0%, #FFF 28%); }
+
+        .player-card.finished {
+            box-shadow: 0 0 0 4px #FFD54F, 0 10px 25px rgba(255, 193, 7, 0.35);
+        }
+
+        /* 플레이어 상단 헤더 */
+        .p-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+
+        .p-name-Input {
+            font-family: inherit;
+            font-size: 1.2rem;
+            border: 2px dashed transparent;
+            background: rgba(255,255,255,0.7);
+            padding: 3px 8px;
+            border-radius: 10px;
+            width: 135px;
+            color: #263238;
+        }
+
+        .p-name-Input:focus {
+            outline: none;
+            border-color: #90A4AE;
+            background: white;
+        }
+
+        .p-wins-badge {
+            background: #263238;
+            color: #FFD54F;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+        }
+
+        /* 진행률 게이지 바 */
+        .progress-track {
+            width: 100%;
+            height: 14px;
+            background: #ECEFF1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 6px;
+            border: 1px solid rgba(0,0,0,0.08);
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.25s ease-out;
+        }
+        .p-0 .progress-fill { background: var(--p1-color); }
+        .p-1 .progress-fill { background: var(--p2-color); }
+        .p-2 .progress-fill { background: var(--p3-dark); }
+        .p-3 .progress-fill { background: var(--p4-dark); }
+
+        /* 미니 피드백 토스트 (각 플레이어 전용 한 줄 메시지) */
+        .p-feedback {
+            font-size: 0.92rem;
+            min-height: 22px;
+            color: #546E7A;
+            margin-bottom: 6px;
+            text-align: center;
+        }
+        .p-feedback.err { color: #D32F2F; }
+        .p-feedback.good { color: #2E7D32; }
+
+        /* 플레이어별 스도쿠 보드 */
+        .p-board {
+            display: grid;
+            border: 4px solid #37474F;
+            border-radius: 14px;
+            overflow: hidden;
+            background: #37474F;
+            margin: 4px 0 10px 0;
+            box-shadow: 0 5px 14px rgba(0,0,0,0.1);
+        }
+
+        .p-board.size-4 {
+            grid-template-columns: repeat(4, var(--cell-size, 56px));
+            grid-template-rows: repeat(4, var(--cell-size, 56px));
+        }
+        .p-board.size-5 {
+            grid-template-columns: repeat(5, var(--cell-size, 46px));
+            grid-template-rows: repeat(5, var(--cell-size, 46px));
+        }
+        .p-board.size-6 {
+            grid-template-columns: repeat(6, var(--cell-size, 40px));
+            grid-template-rows: repeat(6, var(--cell-size, 40px));
+        }
+
+        /* 인원수에 따른 셀 크기 최적화 */
+        .players-2 .p-board.size-4 { --cell-size: 66px; }
+        .players-2 .p-board.size-5 { --cell-size: 54px; }
+        .players-2 .p-board.size-6 { --cell-size: 46px; }
+
+        .players-3 .p-board.size-4 { --cell-size: 58px; }
+        .players-3 .p-board.size-5 { --cell-size: 48px; }
+        .players-3 .p-board.size-6 { --cell-size: 41px; }
+
+        .players-4 .p-board.size-4 { --cell-size: 52px; }
+        .players-4 .p-board.size-5 { --cell-size: 43px; }
+        .players-4 .p-board.size-6 { --cell-size: 37px; }
+
+        .p-cell {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: calc(var(--cell-size, 52px) * 0.52);
+            cursor: pointer;
+            border: 1px solid rgba(55, 71, 79, 0.22);
+            position: relative;
+            transition: background-color 0.15s;
+        }
+
+        .p-cell.thick-right { border-right: 3px solid #37474F; }
+        .p-cell.thick-bottom { border-bottom: 3px solid #37474F; }
+
+        .box-0 { background-color: var(--box0); }
+        .box-1 { background-color: var(--box1); }
+        .box-2 { background-color: var(--box2); }
+        .box-3 { background-color: var(--box3); }
+        .box-4 { background-color: var(--box4); }
+        .box-5 { background-color: var(--box5); }
+        .box-row-even { background-color: #F8FDFF; }
+        .box-row-odd { background-color: #FFFDF7; }
+
+        .p-cell.fixed {
+            color: #263238;
+            cursor: default;
+        }
+        .p-cell.user-filled {
+            color: #1565C0;
+        }
+        .p-cell.related {
+            filter: brightness(0.93);
+        }
+        .p-cell.selected {
+            outline: 3px solid #FF6F00;
+            outline-offset: -3px;
+            background-color: #FFF59D !important;
+            z-index: 2;
+        }
+        .p-cell.easy-spot {
+            box-shadow: inset 0 0 0 3px #43A047;
+        }
+        .p-cell.conflict {
+            background-color: #FFCDD2 !important;
+            color: #C62828 !important;
+            animation: shake 0.35s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* 플레이어별 독립 숫자/과일 키패드 */
+        .p-numpad {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            width: 100%;
+            margin-bottom: 6px;
+        }
+
+        .p-num-btn {
+            font-family: inherit;
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            border: none;
+            background: #FF8A65;
+            color: white;
+            font-size: 1.35rem;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #D84315;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.08s;
+        }
+
+        .p-num-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #D84315;
+        }
+
+        .p-0 .p-num-btn { background: #FF5252; box-shadow: 0 4px 0 #C62828; }
+        .p-1 .p-num-btn { background: #448AFF; box-shadow: 0 4px 0 #1565C0; }
+        .p-2 .p-num-btn { background: #00C853; box-shadow: 0 4px 0 #1B5E20; }
+        .p-3 .p-num-btn { background: #FFAB00; box-shadow: 0 4px 0 #E65100; }
+
+        /* 플레이어 보조 도구 (쉬운칸 찬스, 지우개) */
+        .p-tools {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .p-tool-btn {
+            font-family: inherit;
+            font-size: 0.88rem;
+            padding: 6px 11px;
+            border-radius: 10px;
+            border: 2px solid #CFD8DC;
+            background: #F5F7F8;
+            color: #455A64;
+            cursor: pointer;
+        }
+
+        .p-tool-btn:active {
+            transform: translateY(2px);
+        }
+
+        /* ================= 얼음 패널티 (ICE PENALTY) ================= */
+        .p-play-area {
+            position: relative;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-radius: 18px;
+        }
+
+        .player-card.frozen {
+            border-color: #4FC3F7;
+            box-shadow: 0 0 0 4px rgba(129, 212, 250, 0.55), 0 12px 28px rgba(41, 182, 246, 0.35);
+        }
+
+        .player-card.frozen .p-num-btn {
+            filter: grayscale(0.45) brightness(0.95);
+        }
+
+        .ice-overlay {
+            position: absolute;
+            inset: -6px;
+            display: none;
+            overflow: hidden;
+            border-radius: 18px;
+            z-index: 20;
+            cursor: not-allowed;
+            pointer-events: auto;
+            border: 3px solid rgba(224, 247, 250, 0.95);
+            background: linear-gradient(150deg, rgba(227, 247, 252, 0.66) 0%, rgba(144, 202, 249, 0.5) 38%, rgba(224, 247, 250, 0.66) 66%, rgba(79, 195, 247, 0.52) 100%);
+            -webkit-backdrop-filter: blur(1.2px) saturate(0.7);
+            backdrop-filter: blur(1.2px) saturate(0.7);
+            box-shadow:
+                inset 0 0 18px rgba(255,255,255,0.85),
+                inset 0 0 46px rgba(41,182,246,0.28),
+                0 6px 18px rgba(41,182,246,0.2);
+            animation: iceIn 0.32s cubic-bezier(0.22, 1.2, 0.36, 1);
+        }
+
+        .ice-overlay.show { display: block; }
+
+        .ice-overlay.thaw {
+            animation: iceOut 0.48s ease-in forwards;
+        }
+
+        /* 얼음 결정 결 */
+        .ice-overlay::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            opacity: 0.85;
+            pointer-events: none;
+            background:
+                linear-gradient(118deg, transparent 47.6%, rgba(255,255,255,0.55) 48%, transparent 48.4%),
+                linear-gradient(118deg, transparent 52%, rgba(255,255,255,0.3) 52.35%, transparent 52.7%),
+                linear-gradient(63deg, transparent 61.6%, rgba(255,255,255,0.45) 62%, transparent 62.4%),
+                linear-gradient(152deg, transparent 29.6%, rgba(255,255,255,0.4) 30%, transparent 30.4%),
+                linear-gradient(24deg, transparent 74.6%, rgba(255,255,255,0.35) 75%, transparent 75.4%),
+                repeating-linear-gradient(125deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 16px);
+        }
+
+        /* 가장자리에만 서리 결정이 맺히도록 */
+        .ice-overlay::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at 0% 0%, rgba(255,255,255,0.9) 0, transparent 24%),
+                radial-gradient(circle at 100% 0%, rgba(255,255,255,0.7) 0, transparent 18%),
+                radial-gradient(circle at 0% 100%, rgba(255,255,255,0.75) 0, transparent 20%),
+                radial-gradient(circle at 100% 100%, rgba(255,255,255,0.85) 0, transparent 26%);
+        }
+
+        .ice-flakes { position: absolute; inset: 0; pointer-events: none; }
+        .ice-flakes span {
+            position: absolute;
+            color: #FFFFFF;
+            text-shadow: 0 0 10px rgba(255,255,255,0.95);
+            opacity: 0.85;
+            animation: flakeFloat 3.2s ease-in-out infinite;
+        }
+        .ice-flakes span:nth-child(1) { top: 8%; left: 7%; font-size: 1.5rem; animation-delay: 0s; }
+        .ice-flakes span:nth-child(2) { top: 18%; right: 9%; font-size: 1.05rem; animation-delay: 0.5s; }
+        .ice-flakes span:nth-child(3) { bottom: 14%; left: 10%; font-size: 1.15rem; animation-delay: 1s; }
+        .ice-flakes span:nth-child(4) { bottom: 8%; right: 12%; font-size: 1.6rem; animation-delay: 0.3s; }
+        .ice-flakes span:nth-child(5) { top: 46%; left: 4%; font-size: 0.9rem; animation-delay: 0.8s; }
+        .ice-flakes span:nth-child(6) { top: 55%; right: 5%; font-size: 1.2rem; animation-delay: 1.4s; }
+
+        .ice-badge {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            text-align: center;
+            z-index: 3;
+            padding: 10px;
+        }
+
+        .ice-title {
+            background: rgba(255, 255, 255, 0.94);
+            border: 2px solid #81D4FA;
+            color: #0277BD;
+            font-size: 1rem;
+            padding: 5px 14px;
+            border-radius: 14px;
+            box-shadow: 0 4px 12px rgba(2, 119, 189, 0.18);
+            white-space: nowrap;
+        }
+
+        .ice-timer {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            color: #01579B;
+            text-shadow: 0 2px 0 #FFFFFF, 0 0 20px rgba(255, 255, 255, 0.95);
+        }
+
+        .ice-count { font-size: 3.2rem; line-height: 1; }
+        .ice-timer small { font-size: 0.9rem; color: #0277BD; text-shadow: none; }
+
+        .ice-bar {
+            width: 70%;
+            max-width: 220px;
+            height: 9px;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(2, 119, 189, 0.25);
+        }
+
+        .ice-bar-fill {
+            height: 100%;
+            width: 100%;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #29B6F6, #81D4FA);
+            transition: width 0.1s linear;
+        }
+
+        @keyframes iceIn {
+            0% { opacity: 0; transform: scale(0.96); filter: blur(4px); }
+            60% { opacity: 1; transform: scale(1.01); filter: blur(0); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes iceOut {
+            0% { opacity: 1; transform: scale(1); filter: blur(0); }
+            100% { opacity: 0; transform: scale(1.05); filter: blur(7px); }
+        }
+
+        @keyframes flakeFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.8; }
+            50% { transform: translateY(-6px) rotate(18deg); opacity: 1; }
+        }
+
+        /* 완주 순위 오버레이 배지 (게임 화면을 가리지 않고 해당 플레이어 카드 위에 반투명 표시) */
+        .rank-ribbon {
+            position: absolute;
+            top: 46px;
+            right: 14px;
+            background: #FFD54F;
+            color: #BF360C;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 1.05rem;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+            display: none;
+            z-index: 5;
+            animation: popIn 0.3s;
+        }
+
+        .player-card.finished .rank-ribbon {
+            display: inline-block;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.4); opacity: 0; }
+            80% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 카운트다운 오버레이 */
+        .countdown-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(30, 39, 46, 0.72);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        .countdown-num {
+            font-size: 7rem;
+            color: #FFD54F;
+            text-shadow: 0 8px 0 #E65100;
+            animation: popIn 0.45s;
+        }
+
+        /* 승리 시상식 모달 (닫기/보드확인 가능) */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 150;
+        }
+
+        .modal-card {
+            background: white;
+            border-radius: 28px;
+            border: 5px solid #FFD54F;
+            padding: 26px;
+            max-width: 460px;
+            width: 92%;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+            animation: popIn 0.35s;
+        }
+
+        .podium-list {
+            margin: 14px 0 20px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .podium-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 16px;
+            border-radius: 14px;
+            background: #F5F7F8;
+            font-size: 1.15rem;
+        }
+
+        .podium-item.first {
+            background: #FFF8E1;
+            border: 2px solid #FFD54F;
+            font-size: 1.25rem;
+            color: #D84315;
+        }
+
+        .modal-btns {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 상단 설정 바 -->
+    <div class="top-bar">
+        <div class="brand-title">
+            ⚔️ 스도쿠 파이터 아레나
+        </div>
+
+        <div class="settings-group">
+            <!-- 인원수 선택 -->
+            <div class="chip-group">
+                <button class="chip-btn active" id="pcount-2" onclick="setPlayerCount(2)">👥 2인 대결</button>
+                <button class="chip-btn" id="pcount-3" onclick="setPlayerCount(3)">👨‍👩‍👦 3인 대결</button>
+                <button class="chip-btn" id="pcount-4" onclick="setPlayerCount(4)">👨‍👩‍👧‍👦 4인 대결</button>
+            </div>
+
+            <!-- 판 크기 선택 -->
+            <div class="chip-group">
+                <button class="chip-btn active" id="bsize-4" onclick="setBoardSize(4)">4×4 미니</button>
+                <button class="chip-btn" id="bsize-5" onclick="setBoardSize(5)">5×5 오각형</button>
+                <button class="chip-btn" id="bsize-6" onclick="setBoardSize(6)">6×6 박사</button>
+            </div>
+
+            <!-- 난이도 선택 -->
+            <div class="chip-group">
+                <button class="chip-btn active" id="diff-easy" onclick="setDifficulty('easy')">🌱 쉬움</button>
+                <button class="chip-btn" id="diff-normal" onclick="setDifficulty('normal')">🌿 보통</button>
+                <button class="chip-btn" id="diff-hard" onclick="setDifficulty('hard')">🔥 도전</button>
+            </div>
+
+            <!-- 숫자 / 과일 모드 -->
+            <div class="chip-group">
+                <button class="chip-btn active" id="sym-number" onclick="setSymbolMode('number')">🔢 숫자</button>
+                <button class="chip-btn" id="sym-fruit" onclick="setSymbolMode('fruit')">🍎 과일</button>
+            </div>
+
+            <!-- 얼음 패널티 설정 (끔 / 2초 / 3초 / 5초) -->
+            <div class="ice-setting">
+                <span class="ice-setting-label">🧊 얼음 패널티</span>
+                <div class="chip-group">
+                    <button class="chip-btn" id="ice-0" onclick="setIcePenalty(0)">끔</button>
+                    <button class="chip-btn" id="ice-2" onclick="setIcePenalty(2)">2초</button>
+                    <button class="chip-btn active" id="ice-3" onclick="setIcePenalty(3)">3초</button>
+                    <button class="chip-btn" id="ice-5" onclick="setIcePenalty(5)">5초</button>
+                </div>
+            </div>
+
+            <!-- 대결 시작 버튼 -->
+            <button class="start-battle-btn" onclick="startCountdownMatch()">🚀 새 대결 시작!</button>
+        </div>
+    </div>
+
+    <!-- 전광판 & 타이머 -->
+    <div class="scoreboard-strip">
+        <div class="timer-box">
+            ⏱️ 경기 시간: <span id="timer-display">00:00</span>
+        </div>
+        <div class="match-notice" id="match-notice">
+            모든 선수가 똑같은 문제를 동시에 풉니다! 가장 먼저 빈칸을 모두 채우면 승리!
+        </div>
+    </div>
+
+    <!-- 2~4인 플레이어 아레나 영역 -->
+    <div class="arena-grid players-2" id="arena-grid"></div>
+
+    <!-- 3, 2, 1 카운트다운 오버레이 -->
+    <div class="countdown-overlay" id="countdown-overlay">
+        <div class="countdown-num" id="countdown-num">3</div>
+    </div>
+
+    <!-- 경기 결과 시상식 모달 -->
+    <div class="modal-overlay" id="result-modal">
+        <div class="modal-card">
+            <div style="font-size: 3rem;">🏆🎉</div>
+            <h2 id="winner-headline" style="margin: 8px 0; color: #FF6F00; font-size: 1.9rem;">1등 탄생!</h2>
+            <div class="podium-list" id="podium-list"></div>
+            <div class="modal-btns">
+                <button class="chip-btn" style="background:#ECEFF1; padding:10px 18px; font-size:1.05rem;" onclick="closeResultModal()">👀 경기 판 계속 보기</button>
+                <button class="start-battle-btn" onclick="closeResultModal(); startCountdownMatch();">🔄 다음 판 대결하기!</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const SYMBOLS = {
+        number: ['', '1', '2', '3', '4', '5', '6'],
+        fruit: ['', '🍎', '🍌', '🍇', '🍊', '🍓', '🍉']
+    };
+    const SYMBOL_NAMES = {
+        number: ['', '1', '2', '3', '4', '5', '6'],
+        fruit: ['', '사과(🍎)', '바나나(🍌)', '포도(🍇)', '오렌지(🍊)', '딸기(🍓)', '수박(🍉)']
+    };
+
+    const DEFAULT_NAMES = ['1번 선수 🔴', '2번 선수 🔵', '3번 선수 🟢', '4번 선수 🟡'];
+
+    let playerCount = 2; // 2, 3, 4
+    let boardSize = 4;   // 4, 5, 6
+    let difficulty = 'easy';
+    let symbolMode = 'number';
+    let icePenaltySeconds = 3; // 0 = 끔, 2/3/5초
+
+    let sharedSolution = [];
+    let sharedInitialPuzzle = [];
+    let sharedFixedMask = [];
+    let totalBlanksCount = 0;
+
+    // 각 플레이어 상태 배열
+    let players = [];
+    let finishOrder = [];
+    let timerInterval = null;
+    let startTime = 0;
+    let isMatchActive = false;
+
+    // 효과음 합성기 (Web Audio API)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(type) {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        if (type === 'tick') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.setValueAtTime(440, now);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.12);
+        } else if (type === 'go') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.frequency.setValueAtTime(880, now);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.28);
+        } else if (type === 'pop') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, now);
+            osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.1);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.12);
+        } else if (type === 'wrong') {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(200, now);
+            osc.frequency.setValueAtTime(160, now + 0.08);
+            gain.gain.setValueAtTime(0.18, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        } else if (type === 'freeze') {
+            // 얼음이 얼어붙는 소리 (하강 톤 + 얼음 갈라지는 틱)
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1600, now);
+            osc.frequency.exponentialRampToValueAtTime(220, now + 0.5);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.55);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.55);
+
+            const crack = audioCtx.createOscillator();
+            const crackGain = audioCtx.createGain();
+            crack.type = 'triangle';
+            crack.frequency.setValueAtTime(140, now + 0.06);
+            crackGain.gain.setValueAtTime(0.09, now + 0.06);
+            crackGain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+            crack.connect(crackGain);
+            crackGain.connect(audioCtx.destination);
+            crack.start(now + 0.06);
+            crack.stop(now + 0.24);
+        } else if (type === 'thaw') {
+            // 얼음이 녹는 소리 (짧은 두 음)
+            [660, 990].forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.07);
+                gain.gain.setValueAtTime(0.1, now + idx * 0.07);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.07 + 0.16);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + idx * 0.07);
+                osc.stop(now + idx * 0.07 + 0.16);
+            });
+        } else if (type === 'fanfare') {
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                gain.gain.setValueAtTime(0.2, now + idx * 0.09);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.09 + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + idx * 0.09);
+                osc.stop(now + idx * 0.09 + 0.25);
+            });
+        }
+    }
+
+    function getSym(val) {
+        return SYMBOLS[symbolMode][val] || '';
+    }
+
+    function getSymName(val) {
+        return SYMBOL_NAMES[symbolMode][val] || '';
+    }
+
+    // 초기 플레이어 데이터 세팅 (이름 및 누적 승수 유지)
+    function ensurePlayerProfiles() {
+        for (let i = 0; i < 4; i++) {
+            if (!players[i]) {
+                players[i] = {
+                    id: i,
+                    name: DEFAULT_NAMES[i],
+                    wins: 0,
+                    grid: [],
+                    selected: null,
+                    hintsLeft: 2,
+                    finished: false,
+                    finishTimeStr: '',
+                    rank: null,
+                    feedback: '빈칸을 눌러 채워보세요!',
+                    feedbackType: '',
+                    frozen: false,
+                    freezeUntil: 0,
+                    freezeInterval: null,
+                    freezeTimeout: null
+                };
+            }
+        }
+    }
+
+    // 상단 설정 변경 핸들러
+    function setPlayerCount(cnt) {
+        playerCount = cnt;
+        [2, 3, 4].forEach(n => {
+            document.getElementById(`pcount-${n}`).classList.toggle('active', n === cnt);
+        });
+        setupNewMatchBoard();
+    }
+
+    function setBoardSize(size) {
+        boardSize = size;
+        [4, 5, 6].forEach(s => {
+            document.getElementById(`bsize-${s}`).classList.toggle('active', s === size);
+        });
+        setupNewMatchBoard();
+    }
+
+    function setDifficulty(diff) {
+        difficulty = diff;
+        ['easy', 'normal', 'hard'].forEach(d => {
+            document.getElementById(`diff-${d}`).classList.toggle('active', d === diff);
+        });
+        setupNewMatchBoard();
+    }
+
+    function setSymbolMode(mode) {
+        symbolMode = mode;
+        document.getElementById('sym-number').classList.toggle('active', mode === 'number');
+        document.getElementById('sym-fruit').classList.toggle('active', mode === 'fruit');
+        renderAllPlayers();
+    }
+
+    // 얼음 패널티 켜기/끄기 및 지속 시간 설정
+    function setIcePenalty(sec) {
+        icePenaltySeconds = sec;
+        [0, 2, 3, 5].forEach(s => {
+            const btn = document.getElementById(`ice-${s}`);
+            if (btn) btn.classList.toggle('active', s === sec);
+        });
+        // 패널티를 끄면 얼어 있던 선수를 즉시 녹여줌
+        if (sec === 0) {
+            players.forEach((p, idx) => {
+                if (p && p.frozen) thawIce(idx);
+            });
+        }
+    }
+
+    // 스도쿠 해답 보드 생성 (4x4, 5x5, 6x6)
+    function generateSolution(size) {
+        let base = [];
+        if (size === 4) {
+            base = [
+                [1, 2, 3, 4],
+                [3, 4, 1, 2],
+                [2, 1, 4, 3],
+                [4, 3, 2, 1]
+            ];
+        } else if (size === 5) {
+            base = [
+                [1, 2, 3, 4, 5],
+                [2, 3, 4, 5, 1],
+                [3, 4, 5, 1, 2],
+                [4, 5, 1, 2, 3],
+                [5, 1, 2, 3, 4]
+            ];
+        } else if (size === 6) {
+            base = [
+                [1, 2, 3, 4, 5, 6],
+                [4, 5, 6, 1, 2, 3],
+                [2, 3, 1, 5, 6, 4],
+                [5, 6, 4, 2, 3, 1],
+                [3, 1, 2, 6, 4, 5],
+                [6, 4, 5, 3, 1, 2]
+            ];
+        }
+
+        const nums = Array.from({ length: size }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+        let grid = base.map(row => row.map(v => nums[v - 1]));
+
+        if (size === 4) {
+            if (Math.random() < 0.5) [grid[0], grid[1]] = [grid[1], grid[0]];
+            if (Math.random() < 0.5) [grid[2], grid[3]] = [grid[3], grid[2]];
+        } else if (size === 5) {
+            grid.sort(() => Math.random() - 0.5);
+        } else if (size === 6) {
+            if (Math.random() < 0.5) [grid[0], grid[1]] = [grid[1], grid[0]];
+            if (Math.random() < 0.5) [grid[2], grid[3]] = [grid[3], grid[2]];
+            if (Math.random() < 0.5) [grid[4], grid[5]] = [grid[5], grid[4]];
+        }
+        return grid;
+    }
+
+    function getBoxIndex(r, c) {
+        if (boardSize === 4) return Math.floor(r / 2) * 2 + Math.floor(c / 2);
+        if (boardSize === 6) return Math.floor(r / 2) * 2 + Math.floor(c / 3);
+        return null;
+    }
+
+    function getBoxCells(r, c) {
+        if (boardSize === 4) {
+            const sr = Math.floor(r / 2) * 2;
+            const sc = Math.floor(c / 2) * 2;
+            const res = [];
+            for (let rr = sr; rr < sr + 2; rr++)
+                for (let cc = sc; cc < sc + 2; cc++) res.push({ r: rr, c: cc });
+            return res;
+        }
+        if (boardSize === 6) {
+            const sr = Math.floor(r / 2) * 2;
+            const sc = Math.floor(c / 3) * 3;
+            const res = [];
+            for (let rr = sr; rr < sr + 2; rr++)
+                for (let cc = sc; cc < sc + 3; cc++) res.push({ r: rr, c: cc });
+            return res;
+        }
+        return [];
+    }
+
+    function findBestEmptyForGrid(grid) {
+        let best = null;
+        let maxClues = -1;
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) {
+                if (grid[r][c] !== 0) continue;
+                const rowFilled = grid[r].filter(v => v !== 0).length;
+                const colFilled = Array.from({ length: boardSize }, (_, idx) => grid[idx][c]).filter(v => v !== 0).length;
+                const boxFilled = getBoxCells(r, c).map(pt => grid[pt.r][pt.c]).filter(v => v !== 0).length;
+                const score = Math.max(rowFilled, colFilled, boxFilled);
+                if (score > maxClues) {
+                    maxClues = score;
+                    best = { r, c };
+                }
+            }
+        }
+        return best;
+    }
+
+    // 모든 플레이어에게 동일한 공정한 문제 출제
+    function setupNewMatchBoard() {
+        ensurePlayerProfiles();
+        stopTimer();
+        finishOrder = [];
+        isMatchActive = true;
+
+        sharedSolution = generateSolution(boardSize);
+        sharedInitialPuzzle = sharedSolution.map(row => [...row]);
+
+        const blankTable = {
+            4: { easy: 4, normal: 6, hard: 8 },
+            5: { easy: 5, normal: 8, hard: 11 },
+            6: { easy: 7, normal: 11, hard: 15 }
+        };
+        totalBlanksCount = blankTable[boardSize][difficulty];
+
+        const positions = [];
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) positions.push([r, c]);
+        }
+        positions.sort(() => Math.random() - 0.5);
+
+        for (let i = 0; i < totalBlanksCount; i++) {
+            const [r, c] = positions[i];
+            sharedInitialPuzzle[r][c] = 0;
+        }
+
+        sharedFixedMask = sharedInitialPuzzle.map(row => row.map(v => v !== 0));
+
+        for (let i = 0; i < playerCount; i++) {
+            players[i].grid = sharedInitialPuzzle.map(row => [...row]);
+            players[i].selected = findBestEmptyForGrid(players[i].grid);
+            players[i].hintsLeft = 2;
+            players[i].finished = false;
+            players[i].finishTimeStr = '';
+            players[i].rank = null;
+            players[i].feedback = '빈칸을 선택해 채워보세요!';
+            players[i].feedbackType = '';
+            players[i].conflictCoords = [];
+            players[i].easySpot = null;
+            if (players[i].freezeInterval) clearInterval(players[i].freezeInterval);
+            if (players[i].freezeTimeout) clearTimeout(players[i].freezeTimeout);
+            players[i].frozen = false;
+            players[i].freezeUntil = 0;
+            players[i].freezeInterval = null;
+            players[i].freezeTimeout = null;
+        }
+
+        const arena = document.getElementById('arena-grid');
+        arena.className = `arena-grid players-${playerCount}`;
+        renderAllPlayers();
+        startTimer();
+    }
+
+    // 3, 2, 1 카운트다운 후 대결 시작
+    function startCountdownMatch() {
+        const overlay = document.getElementById('countdown-overlay');
+        const numEl = document.getElementById('countdown-num');
+        overlay.style.display = 'flex';
+        let count = 3;
+        numEl.textContent = count;
+        playSound('tick');
+
+        const iv = setInterval(() => {
+            count--;
+            if (count > 0) {
+                numEl.textContent = count;
+                playSound('tick');
+            } else if (count === 0) {
+                numEl.textContent = '출발! 🚀';
+                playSound('go');
+                setupNewMatchBoard();
+            } else {
+                clearInterval(iv);
+                overlay.style.display = 'none';
+            }
+        }, 650);
+    }
+
+    function startTimer() {
+        startTime = Date.now();
+        document.getElementById('timer-display').textContent = '00:00';
+        timerInterval = setInterval(() => {
+            const sec = Math.floor((Date.now() - startTime) / 1000);
+            const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+            const ss = String(sec % 60).padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${mm}:${ss}`;
+        }, 500);
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+    }
+
+    function getCurrentTimeStr() {
+        return document.getElementById('timer-display').textContent;
+    }
+
+    // 전체 플레이어 아레나 렌더링
+    function renderAllPlayers() {
+        const arena = document.getElementById('arena-grid');
+        arena.innerHTML = '';
+
+        for (let pIdx = 0; pIdx < playerCount; pIdx++) {
+            const p = players[pIdx];
+            const card = document.createElement('div');
+            card.className = `player-card p-${pIdx} ${p.finished ? 'finished' : ''} ${p.frozen ? 'frozen' : ''}`;
+            card.id = `player-card-${pIdx}`;
+
+            // 남은 빈칸 및 진행률 계산
+            let remain = 0;
+            for (let r = 0; r < boardSize; r++) {
+                for (let c = 0; c < boardSize; c++) {
+                    if (p.grid[r][c] === 0) remain++;
+                }
+            }
+            const solvedCount = totalBlanksCount - remain;
+            const pct = totalBlanksCount > 0 ? Math.round((solvedCount / totalBlanksCount) * 100) : 100;
+
+            card.innerHTML = `
+                <div class="rank-ribbon">${p.rank ? `🏅 ${p.rank}등 (${p.finishTimeStr})` : ''}</div>
+                <div class="p-header">
+                    <input class="p-name-Input" value="${p.name}" onchange="updatePlayerName(${pIdx}, this.value)" />
+                    <div class="p-wins-badge">🏆 ${p.wins}승 · 남은칸 ${remain}</div>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width: ${pct}%;"></div>
+                </div>
+                <div class="p-feedback ${p.feedbackType}">${p.feedback}</div>
+                <div class="p-play-area">
+                    <div class="p-board size-${boardSize}" id="board-p-${pIdx}"></div>
+                    <div class="p-numpad" id="numpad-p-${pIdx}"></div>
+                    <div class="p-tools">
+                        <button class="p-tool-btn" onclick="useEasySpotHint(${pIdx})">🔍 쉬운칸 찬스 (${p.hintsLeft})</button>
+                        <button class="p-tool-btn" onclick="playerInput(${pIdx}, 0)">🧽 지우개</button>
+                    </div>
+                    <div class="ice-overlay" id="ice-p-${pIdx}">
+                        <div class="ice-flakes" aria-hidden="true">
+                            <span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span><span>❄</span>
+                        </div>
+                        <div class="ice-badge">
+                            <div class="ice-title">🧊 얼음 패널티!</div>
+                            <div class="ice-timer"><span class="ice-count">3</span><small>초 동안 꼼짝 못해요</small></div>
+                            <div class="ice-bar"><div class="ice-bar-fill"></div></div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            arena.appendChild(card);
+            renderPlayerBoard(pIdx);
+            renderPlayerNumpad(pIdx);
+
+            if (p.frozen) {
+                const ov = document.getElementById(`ice-p-${pIdx}`);
+                if (ov) {
+                    ov.classList.add('show');
+                    const cEl = ov.querySelector('.ice-count');
+                    if (cEl) cEl.textContent = Math.ceil(Math.max(0, p.freezeUntil - Date.now()) / 1000);
+                }
+            }
+        }
+    }
+
+    // 특정 플레이어만 빠르게 부분 업데이트 (멀티터치 반응성 극대화)
+    function updateSinglePlayerUI(pIdx) {
+        const card = document.getElementById(`player-card-${pIdx}`);
+        if (!card) {
+            renderAllPlayers();
+            return;
+        }
+        const p = players[pIdx];
+        card.className = `player-card p-${pIdx} ${p.finished ? 'finished' : ''} ${p.frozen ? 'frozen' : ''}`;
+
+        let remain = 0;
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) {
+                if (p.grid[r][c] === 0) remain++;
+            }
+        }
+        const solvedCount = totalBlanksCount - remain;
+        const pct = totalBlanksCount > 0 ? Math.round((solvedCount / totalBlanksCount) * 100) : 100;
+
+        card.querySelector('.rank-ribbon').textContent = p.rank ? `🏅 ${p.rank}등 (${p.finishTimeStr})` : '';
+        card.querySelector('.p-wins-badge').textContent = `🏆 ${p.wins}승 · 남은칸 ${remain}`;
+        card.querySelector('.progress-fill').style.width = `${pct}%`;
+
+        const fb = card.querySelector('.p-feedback');
+        fb.className = `p-feedback ${p.feedbackType}`;
+        fb.innerHTML = p.feedback;
+
+        const hintBtn = card.querySelector('.p-tool-btn');
+        if (hintBtn) hintBtn.textContent = `🔍 쉬운칸 찬스 (${p.hintsLeft})`;
+
+        renderPlayerBoard(pIdx);
+    }
+
+    function renderPlayerBoard(pIdx) {
+        const p = players[pIdx];
+        const boardEl = document.getElementById(`board-p-${pIdx}`);
+        if (!boardEl) return;
+        boardEl.innerHTML = '';
+
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) {
+                const cell = document.createElement('div');
+                const boxIdx = getBoxIndex(r, c);
+
+                if (boxIdx !== null) {
+                    cell.className = `p-cell box-${boxIdx}`;
+                } else {
+                    cell.className = `p-cell ${r % 2 === 0 ? 'box-row-even' : 'box-row-odd'}`;
+                }
+
+                if (boardSize === 4 && c === 1) cell.classList.add('thick-right');
+                if (boardSize === 4 && r === 1) cell.classList.add('thick-bottom');
+                if (boardSize === 6 && c === 2) cell.classList.add('thick-right');
+                if (boardSize === 6 && (r === 1 || r === 3)) cell.classList.add('thick-bottom');
+
+                if (sharedFixedMask[r][c]) {
+                    cell.classList.add('fixed');
+                } else if (p.grid[r][c] !== 0) {
+                    cell.classList.add('user-filled');
+                }
+
+                if (p.selected) {
+                    const sameRow = p.selected.r === r;
+                    const sameCol = p.selected.c === c;
+                    const selBox = getBoxIndex(p.selected.r, p.selected.c);
+                    const sameBox = selBox !== null && selBox === boxIdx;
+                    if (sameRow && sameCol) {
+                        cell.classList.add('selected');
+                    } else if (sameRow || sameCol || sameBox) {
+                        cell.classList.add('related');
+                    }
+                }
+
+                if (p.easySpot && p.easySpot.r === r && p.easySpot.c === c) {
+                    cell.classList.add('easy-spot');
+                }
+
+                if (p.conflictCoords && p.conflictCoords.some(pt => pt.r === r && pt.c === c)) {
+                    cell.classList.add('conflict');
+                }
+
+                cell.textContent = getSym(p.grid[r][c]);
+                cell.onpointerdown = (e) => {
+                    e.preventDefault();
+                    selectPlayerCell(pIdx, r, c);
+                };
+                boardEl.appendChild(cell);
+            }
+        }
+    }
+
+    function renderPlayerNumpad(pIdx) {
+        const padEl = document.getElementById(`numpad-p-${pIdx}`);
+        if (!padEl) return;
+        padEl.innerHTML = '';
+
+        for (let num = 1; num <= boardSize; num++) {
+            const btn = document.createElement('button');
+            btn.className = 'p-num-btn';
+            btn.textContent = getSym(num);
+            btn.onpointerdown = (e) => {
+                e.preventDefault();
+                playerInput(pIdx, num);
+            };
+            padEl.appendChild(btn);
+        }
+    }
+
+    function updatePlayerName(pIdx, newName) {
+        if (newName.trim()) {
+            players[pIdx].name = newName.trim();
+        }
+    }
+
+    function selectPlayerCell(pIdx, r, c) {
+        const p = players[pIdx];
+        if (p.finished || p.frozen) return;
+        if (sharedFixedMask[r][c]) {
+            p.feedback = '기본 숫자 칸이에요! 빈칸을 눌러주세요.';
+            p.feedbackType = '';
+            updateSinglePlayerUI(pIdx);
+            return;
+        }
+        p.selected = { r, c };
+        p.conflictCoords = [];
+        updateSinglePlayerUI(pIdx);
+    }
+
+    function checkPlayerConflict(grid, r, c, val) {
+        for (let col = 0; col < boardSize; col++) {
+            if (col !== c && grid[r][col] === val) {
+                return { coord: { r, c: col }, reason: '가로줄' };
+            }
+        }
+        for (let row = 0; row < boardSize; row++) {
+            if (row !== r && grid[row][c] === val) {
+                return { coord: { r: row, c }, reason: '세로줄' };
+            }
+        }
+        const boxCells = getBoxCells(r, c);
+        for (const pt of boxCells) {
+            if ((pt.r !== r || pt.c !== c) && grid[pt.r][pt.c] === val) {
+                return { coord: pt, reason: '네모 방' };
+            }
+        }
+        return null;
+    }
+
+    function playerInput(pIdx, val) {
+        const p = players[pIdx];
+        if (p.frozen || p.finished || !p.selected) return;
+
+        const { r, c } = p.selected;
+        if (sharedFixedMask[r][c]) return;
+
+        p.conflictCoords = [];
+        p.easySpot = null;
+
+        if (val === 0) {
+            p.grid[r][c] = 0;
+            p.feedback = '깨끗하게 지웠어요!';
+            p.feedbackType = '';
+            updateSinglePlayerUI(pIdx);
+            return;
+        }
+
+        // 1. 중복 검사
+        const conflict = checkPlayerConflict(p.grid, r, c, val);
+        if (conflict) {
+            playSound('wrong');
+            p.feedback = `앗! 같은 ${conflict.reason}에 ${getSymName(val)}가 있어요!`;
+            p.feedbackType = 'err';
+            p.conflictCoords = [{ r, c }, conflict.coord];
+            updateSinglePlayerUI(pIdx);
+            applyIcePenalty(pIdx);
+            return;
+        }
+
+        // 2. 정답 대조 (1학년 눈높이에 맞춰 막다른 길 방지)
+        if (val !== sharedSolution[r][c]) {
+            playSound('wrong');
+            p.feedback = `그 자리엔 ${getSymName(val)} 말고 다른 게 들어가요!`;
+            p.feedbackType = 'err';
+            p.conflictCoords = [{ r, c }];
+            updateSinglePlayerUI(pIdx);
+            applyIcePenalty(pIdx);
+            return;
+        }
+
+        // 정답 입력 성공!
+        p.grid[r][c] = val;
+        playSound('pop');
+        p.feedback = `정답! ${getSymName(val)} 성공! 👍`;
+        p.feedbackType = 'good';
+
+        // 완주 여부 확인
+        if (isPlayerComplete(p.grid)) {
+            handlePlayerFinish(pIdx);
+        } else {
+            p.selected = findBestEmptyForGrid(p.grid);
+            updateSinglePlayerUI(pIdx);
+        }
+    }
+
+    // ================= 얼음 패널티 =================
+    function applyIcePenalty(pIdx) {
+        const p = players[pIdx];
+        if (!p || p.finished || p.frozen || icePenaltySeconds <= 0) return;
+
+        const penaltyMs = icePenaltySeconds * 1000;
+        p.frozen = true;
+        p.freezeUntil = Date.now() + penaltyMs;
+
+        const card = document.getElementById(`player-card-${pIdx}`);
+        const overlay = document.getElementById(`ice-p-${pIdx}`);
+        if (!card || !overlay) {
+            p.frozen = false;
+            return;
+        }
+
+        card.classList.add('frozen');
+        overlay.classList.remove('thaw');
+        overlay.classList.add('show');
+
+        const countEl = overlay.querySelector('.ice-count');
+        const barEl = overlay.querySelector('.ice-bar-fill');
+        if (countEl) countEl.textContent = icePenaltySeconds;
+        if (barEl) barEl.style.width = '100%';
+
+        playSound('freeze');
+
+        if (p.freezeInterval) clearInterval(p.freezeInterval);
+        if (p.freezeTimeout) clearTimeout(p.freezeTimeout);
+
+        p.freezeInterval = setInterval(() => {
+            const left = Math.max(0, p.freezeUntil - Date.now());
+            if (countEl) countEl.textContent = Math.ceil(left / 1000);
+            if (barEl) barEl.style.width = `${(left / penaltyMs) * 100}%`;
+            if (left <= 0) clearInterval(p.freezeInterval);
+        }, 80);
+
+        p.freezeTimeout = setTimeout(() => thawIce(pIdx), penaltyMs);
+    }
+
+    function thawIce(pIdx) {
+        const p = players[pIdx];
+        if (!p || !p.frozen) return;
+
+        if (p.freezeInterval) { clearInterval(p.freezeInterval); p.freezeInterval = null; }
+        if (p.freezeTimeout) { clearTimeout(p.freezeTimeout); p.freezeTimeout = null; }
+        p.frozen = false;
+        p.freezeUntil = 0;
+
+        const card = document.getElementById(`player-card-${pIdx}`);
+        const overlay = document.getElementById(`ice-p-${pIdx}`);
+        if (card) card.classList.remove('frozen');
+        if (overlay) {
+            overlay.classList.add('thaw');
+            setTimeout(() => overlay.classList.remove('show', 'thaw'), 460);
+        }
+
+        p.feedback = '🧊 얼음이 녹았어요! 다시 도전!';
+        p.feedbackType = 'good';
+        playSound('thaw');
+        updateSinglePlayerUI(pIdx);
+    }
+
+    function useEasySpotHint(pIdx) {
+        const p = players[pIdx];
+        if (p.finished || p.frozen) return;
+        if (p.hintsLeft <= 0) {
+            p.feedback = '찬스를 모두 사용했어요!';
+            p.feedbackType = 'err';
+            updateSinglePlayerUI(pIdx);
+            return;
+        }
+
+        const best = findBestEmptyForGrid(p.grid);
+        if (!best) return;
+
+        p.hintsLeft--;
+        p.selected = best;
+        p.easySpot = best;
+        p.feedback = '🟢 초록색 테두리 칸이 가장 풀기 쉬워요!';
+        p.feedbackType = 'good';
+        updateSinglePlayerUI(pIdx);
+    }
+
+    function isPlayerComplete(grid) {
+        for (let r = 0; r < boardSize; r++) {
+            for (let c = 0; c < boardSize; c++) {
+                if (grid[r][c] !== sharedSolution[r][c]) return false;
+            }
+        }
+        return true;
+    }
+
+    function handlePlayerFinish(pIdx) {
+        const p = players[pIdx];
+        p.finished = true;
+        p.selected = null;
+        p.finishTimeStr = getCurrentTimeStr();
+        finishOrder.push(pIdx);
+        p.rank = finishOrder.length;
+
+        if (p.rank === 1) {
+            p.wins++;
+            p.feedback = '🎉 1등으로 완주 성공!! 최고예요!';
+            playSound('fanfare');
+            document.getElementById('match-notice').textContent = `🏆 ${p.name} 선수가 1등(${p.finishTimeStr})으로 완주했습니다! 남은 선수들도 끝까지 화이팅!`;
+            showWinnerModal();
+        } else {
+            playSound('fanfare');
+            p.feedback = `👏 ${p.rank}등 완주 성공! 끝까지 잘 풀었어요!`;
+            if (finishOrder.length === playerCount) {
+                stopTimer();
+                showWinnerModal();
+            }
+        }
+
+        updateSinglePlayerUI(pIdx);
+    }
+
+    function showWinnerModal() {
+        const modal = document.getElementById('result-modal');
+        const headline = document.getElementById('winner-headline');
+        const list = document.getElementById('podium-list');
+
+        const firstPlayer = players[finishOrder[0]];
+        headline.textContent = `🎊 ${firstPlayer.name} 1등 승리!`;
+
+        list.innerHTML = '';
+        finishOrder.forEach((pIdx, idx) => {
+            const p = players[pIdx];
+            const item = document.createElement('div');
+            item.className = `podium-item ${idx === 0 ? 'first' : ''}`;
+            const medal = idx === 0 ? '🥇 1등' : idx === 1 ? '🥈 2등' : idx === 2 ? '🥉 3등' : '🏅 4등';
+            item.innerHTML = `
+                <span>${medal} · <b>${p.name}</b></span>
+                <span>⏱️ ${p.finishTimeStr} (누적 ${p.wins}승)</span>
+            `;
+            list.appendChild(item);
+        });
+
+        modal.style.display = 'flex';
+    }
+
+    function closeResultModal() {
+        document.getElementById('result-modal').style.display = 'none';
+    }
+
+    // 첫 화면 로드 시 바로 플레이 가능하도록 초기화
+    setupNewMatchBoard();
+</script>
+
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
